@@ -10,8 +10,21 @@ export const AuthContext = createContext()
 const Provider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true)
-    const [darkMode, setDarkMode] = useState(false);
+    // Start from whatever index.html already applied (saved choice or OS preference)
+    const [darkMode, setDarkMode] = useState(
+        () => typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+    );
     const publicAxios = usePublicAxios()
+
+    // Keep <html class="dark"> and localStorage in sync with the toggle
+    useEffect(() => {
+        document.documentElement.classList.toggle('dark', darkMode);
+        try {
+            localStorage.setItem('theme', darkMode ? 'dark' : 'light');
+        } catch {
+            // storage unavailable (private mode); theme still applies for this visit
+        }
+    }, [darkMode]);
 
     const googleProvider = new GoogleAuthProvider();
     const googleLogin = async () => {

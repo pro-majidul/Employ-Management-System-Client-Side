@@ -1,58 +1,41 @@
-.result,
-.error {
-  font-size: 16px;
-  font-weight: bold;
-  margin-top: 10px;
-  margin-bottom: 20px;
-}
-
-.error {
-  color: #e4584c;
-}
-
-.result {
-  color: #666ee8;
-}
-
-/* 
-The StripeElement class is applied to the Element container by default.
-More info: https://stripe.com/docs/stripe-js/reference#element-options
+/*
+  Stripe card field, styled to match the app's inputs.
+  The StripeElement class is applied to the Element container by default.
+  More info: https://stripe.com/docs/stripe-js/reference#element-options
 */
 
-.StripeElement,
-.StripeElementIdeal,
-.StripeElementP24,
-.StripeElementEPS,
-.StripeElementFpx {
+.StripeElement {
   display: block;
-  margin: 10px 0 20px 0;
-  max-width: 500px;
-  padding: 10px 14px;
-  box-shadow: rgba(50, 50, 93, 0.14902) 0px 1px 3px,
-    rgba(0, 0, 0, 0.0196078) 0px 1px 0px;
-  border-radius: 4px;
-  background: white;
+  padding: 12px 14px;
+  border: 1px solid #E2E5EB;
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.StripeElement--focus,
-.StripeElementIdeal--focus,
-.StripeElementP24--focus,
-.StripeElementEPS--focus,
-.StripeElementFpx--focus {
-  box-shadow: rgba(50, 50, 93, 0.109804) 0px 4px 6px,
-    rgba(0, 0, 0, 0.0784314) 0px 1px 3px;
-  -webkit-transition: all 150ms ease;
-  transition: all 150ms ease;
+.StripeElement:hover {
+  border-color: #9CA6BC;
 }
 
-.StripeElement.loading {
-  height: 41.6px;
-  opacity: 0.6;
+.StripeElement--focus {
+  border-color: #4555CF;
+  box-shadow: 0 0 0 3px rgba(69, 85, 207, 0.2);
 }
 
-.StripeElementIdeal,
-.StripeElementP24,
-.StripeElementEPS,
-.StripeElementFpx {
-  padding: 0;
+.StripeElement--invalid {
+  border-color: #C23B36;
+}
+
+.dark .StripeElement {
+  background: #111A2E;
+  border-color: #26314B;
+}
+
+.dark .StripeElement:hover {
+  border-color: #4A5570;
+}
+
+.dark .StripeElement--focus {
+  border-color: #929EE8;
+  box-shadow: 0 0 0 3px rgba(146, 158, 232, 0.25);
 }

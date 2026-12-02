@@ -1,23 +1,30 @@
+import { Helmet } from "react-helmet-async";
 import Banner from "../../component/service/Banner";
 import Faq from "../../component/service/Faq";
 import Features from "../../component/service/Features";
-import OurPartner from "../../component/service/OurPartner";
 import OurService from "../../component/service/OurService";
-import TermsAndPrivacy from "../../component/service/TermsAndPrivacy";
+import RoleShowcase from "../../component/service/RoleShowcase";
+import BeforeAfter from "../../component/service/BeforeAfter";
+import Security from "../../component/service/Security";
 import Testimonial from "../../component/service/Testimonial";
+import CallToAction from "../../component/service/CallToAction";
 
 const Home = () => {
     return (
-        <div>
-           <Banner></Banner>
+        <>
+            <Helmet>
+                <title>Employee Management || Home</title>
+            </Helmet>
+            <Banner></Banner>
             <OurService></OurService>
-            <Testimonial></Testimonial>
+            <RoleShowcase></RoleShowcase>
             <Features></Features>
-            <OurPartner></OurPartner>
+            <BeforeAfter></BeforeAfter>
+            <Security></Security>
+            <Testimonial></Testimonial>
             <Faq></Faq>
-            <TermsAndPrivacy></TermsAndPrivacy>
-            
-        </div>
+            <CallToAction></CallToAction>
+        </>
     );
 };
 

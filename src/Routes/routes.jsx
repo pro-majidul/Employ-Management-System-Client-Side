@@ -21,6 +21,7 @@ import ErrorPage from '../component/ErrorPage';
 import AboutUs from '../pages/About/AboutUs';
 import BlogPage from '../pages/Blogs/BlogPage';
 import AllUsers from '../pages/allusers/AllUsers';
+import TermsAndPrivacy from '../component/service/TermsAndPrivacy';
 
 
 
@@ -57,12 +58,17 @@ const routes = createBrowserRouter([
       {
         path :'/allemployee',
         element : <AllUsers></AllUsers>
+      },
+      {
+        path: '/terms',
+        element: <TermsAndPrivacy></TermsAndPrivacy>
       }
     ],
   },
   {
     path: '/dashboard',
     element: <Private><Dashboard></Dashboard></Private>,
+    errorElement: <ErrorPage></ErrorPage>,
     children: [
       // Employee
       {

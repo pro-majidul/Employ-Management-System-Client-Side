@@ -1,66 +1,72 @@
-import { FaBalanceScale, FaChalkboardTeacher, FaChartLine, FaMoneyBillAlt, FaRegClock, FaUserTie } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import Badge from "../ui/Badge";
+import { Section, SectionHeading } from "../ui/Section";
+import { Stagger, StaggerItem } from "../ui/Motion";
+
+// The real pay flow in the app, in order. The role shows who does each step.
+const steps = [
+    {
+        title: 'Log hours',
+        role: 'Employee',
+        description: 'Employees add each task to their work sheet with the hours worked and the date. They can edit or delete entries later.',
+    },
+    {
+        title: 'Verify the employee',
+        role: 'HR',
+        description: 'HR reviews the employee list and marks people as verified. Only verified employees can be paid.',
+    },
+    {
+        title: 'Review progress',
+        role: 'HR',
+        description: 'HR filters work records by employee and month to see the total hours behind each salary.',
+    },
+    {
+        title: 'Request payment',
+        role: 'HR',
+        description: 'HR sends a payment request for a verified employee, for a specific month and year.',
+    },
+    {
+        title: 'Pay the salary',
+        role: 'Admin',
+        description: 'An admin pays the request by card through Stripe. The transaction ID is saved to the employee’s payment history.',
+    },
+];
+
+const roleTone = { Employee: 'amber', HR: 'brand', Admin: 'neutral' };
 
 const OurService = () => {
-  
-
-    const services = [
-        {
-            title: 'Recruitment & Onboarding',
-            description: 'Streamline your hiring process with an intuitive, automated workflow to integrate new employees effortlessly.',
-            icon: <FaUserTie className="h-8 w-8 text-teal-600 transition duration-300 ease-in-out group-hover:text-teal-800" />
-        },
-        {
-            title: 'Performance Tracking & Analytics',
-            description: 'Measure employee success and foster growth with smart performance management and detailed analytics.',
-            icon: <FaChartLine className="h-8 w-8 text-orange-600 transition duration-300 ease-in-out group-hover:text-orange-800" />
-        },
-        {
-            title: 'Time & Attendance Management',
-            description: 'Accurately track employee hours, schedules, and attendance with minimal effort, promoting transparency.',
-            icon: <FaRegClock className="h-8 w-8 text-purple-600 transition duration-300 ease-in-out group-hover:text-purple-800" />
-        },
-        {
-            title: 'Payroll & Benefits Processing',
-            description: 'Seamlessly process payroll with precision, manage deductions, and ensure compliance with tax regulations.',
-            icon: <FaMoneyBillAlt className="h-8 w-8 text-blue-600 transition duration-300 ease-in-out group-hover:text-blue-800" />
-        },
-        {
-            title: 'Employee Development & Training',
-            description: 'Offer personalized development opportunities and training programs to boost skills and employee engagement.',
-            icon: <FaChalkboardTeacher className="h-8 w-8 text-yellow-600 transition duration-300 ease-in-out group-hover:text-yellow-800" />
-        },
-        {
-            title: 'Compliance & Legal Risk Management',
-            description: 'Stay updated with changing labor laws and maintain compliance to avoid risks and safeguard your business.',
-            icon: <FaBalanceScale className="h-8 w-8 text-green-600 transition duration-300 ease-in-out group-hover:text-green-800" />
-        }
-    ];
     return (
-        <div className="bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl w-full mx-auto">
-                <h2 className="text-3xl font-bold text-gray-900 text-center mb-12">
-                    Our Services
-                </h2>
-                <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                    {services.map((service, index) => (
-                        <div
-                            key={index}
-                            className="bg-white overflow-hidden border rounded-lg hover:shadow-2xl transition-all  duration-300 ease-in-out"
-                        >
-                            <div className="p-6">
-                                <div className="flex items-center justify-center w-12 h-12 bg-gray-100 rounded-full mb-4">
-                                    {service.icon}
-                                </div>
-                                <h3 className="text-lg font-medium text-gray-900 mb-2">{service.title}</h3>
-                                <p className="text-base text-gray-500">{service.description}</p>
-                                <Link to='/aboutus' className="text-lg font-medium text-gray-900 mb-2">See More</Link>
-                            </div>
-                        </div>
-                    ))}
+        <Section id="how-it-works">
+            <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+                <div className="lg:sticky lg:top-28 lg:self-start">
+                    <SectionHeading
+                        title="How it works"
+                        description="Every salary starts with a logged hour. Each step happens in the dashboard of the person responsible for it."
+                    />
                 </div>
+
+                <Stagger as="ol" stagger={0.12} className="relative">
+                    {steps.map((step, index) => (
+                        <StaggerItem as="li" key={step.title} className="group relative flex gap-5 pb-10 last:pb-0">
+                            {/* Connector line between steps */}
+                            {index < steps.length - 1 && (
+                                <span aria-hidden="true" className="absolute left-5 top-11 h-[calc(100%-2.75rem)] w-px bg-line dark:bg-line-dark" />
+                            )}
+                            {/* Number fills with brand colour on hover */}
+                            <span className="num relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-white font-display text-base font-bold text-ink-800 transition-all duration-300 group-hover:scale-110 group-hover:border-brand-600 group-hover:bg-brand-600 group-hover:text-white dark:border-line-dark dark:bg-ink-900 dark:text-white dark:group-hover:border-brand-400 dark:group-hover:bg-brand-500">
+                                {index + 1}
+                            </span>
+                            <div className="pt-1.5 transition-transform duration-300 group-hover:translate-x-1">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <h3 className="text-xl font-bold">{step.title}</h3>
+                                    <Badge tone={roleTone[step.role]}>{step.role}</Badge>
+                                </div>
+                                <p className="mt-2 max-w-xl leading-relaxed text-ink-500 dark:text-ink-300">{step.description}</p>
+                            </div>
+                        </StaggerItem>
+                    ))}
+                </Stagger>
             </div>
-        </div>
+        </Section>
     );
 };
 

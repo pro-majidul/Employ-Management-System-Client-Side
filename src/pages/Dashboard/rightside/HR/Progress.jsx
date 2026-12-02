@@ -1,20 +1,32 @@
-import { useQuery } from "@tanstack/react-query";
-import useSecureAxios from "../../../../hooks/useSecureAxios";
 import { useContext, useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
+import { FiAlertCircle, FiBarChart2, FiClipboard, FiClock, FiUsers } from "react-icons/fi";
+import useSecureAxios from "../../../../hooks/useSecureAxios";
 import { taskContext } from "../../Dashboard";
-import Spineer from "../../../../Shared/Spineer";
+import DashHeader from "../../../../component/ui/DashHeader";
+import DataTable from "../../../../component/ui/DataTable";
+import StatTile from "../../../../component/ui/StatTile";
+import EmptyState from "../../../../component/ui/EmptyState";
+import Button from "../../../../component/ui/Button";
+import { Field, Select } from "../../../../component/ui/Field";
+
+const getMonthYear = (date) => {
+    const dateObj = new Date(date);
+    const month = dateObj.toLocaleString('default', { month: 'long' }); // Full month name
+    const year = dateObj.getFullYear();
+    return `${month} ${year}`;
+};
 
 const Progress = () => {
     const [selectedName, setSelectedName] = useState("");
     const [selectedMonth, setSelectedMonth] = useState("");
-    const [totalHours, setTotalHours] = useState(0);
     const [allNames, setAllNames] = useState([]);
     const [allmonths, setAllmonths] = useState([])
     const SecureAxios = useSecureAxios()
-    const { workseetUpdate, setWorkseetUpdate } = useContext(taskContext)
-    // console.log({ workseetUpdate })
-    const { data: tasks = [], refetch, isPending } = useQuery({
+    const { workseetUpdate } = useContext(taskContext)
+
+    const { data, refetch, isPending, isFetching, isError } = useQuery({
         queryKey: ['employee-Task', selectedName, selectedMonth, workseetUpdate],
         queryFn: async () => {
             const res = await SecureAxios.get('/work-sheet', {
@@ -23,158 +35,132 @@ const Progress = () => {
                     month: selectedMonth || undefined,
                 },
             });
-            // if (workseetUpdate) { refetch() }
             return res.data;
-        }
+        },
+        // Keep showing the current rows while a new filter loads
+        placeholderData: keepPreviousData,
     });
-    // console.log(tasks)
+    // `data` keeps the same reference between renders; a `= []` default would not,
+    // which would re-run the effect below on every render while loading
+    const tasks = data || [];
 
     useEffect(() => {
-        if (workseetUpdate) {
-            refetch()
-            // setWorkseetUpdate(false)
-        }
+        if (workseetUpdate) refetch()
+    }, [workseetUpdate, refetch]);
 
-        const sumHours = tasks.reduce((sum, record) => sum + parseInt(record.hoursWorked, 10), 0);
-        setTotalHours(sumHours);
-
-    }, [tasks, workseetUpdate]);
-
-
-    const getMonthYear = (date) => {
-        const dateObj = new Date(date);
-        const month = dateObj.toLocaleString('default', { month: 'long' }); // Get full month name
-        const year = dateObj.getFullYear();
-        return `${month} ${year}`;
-    };
-
-
-    // useEffect(() => {
-    //     if (allNames.length === 0) {
-    //         const names = Array.from(new Set(tasks.map((rec) => rec.name)));
-    //         setAllNames(names);
-
-    //     }
-    //     if (allmonths.length === 0) {
-    //         const months = Array.from(new Set(tasks.map((rec) => getMonthYear(rec.date))));
-    //         setAllmonths(months);
-    //     }
-    // }, [tasks,workseetUpdate]);
-
+    // Options for the filters come from every record, not just the filtered ones
     useEffect(() => {
-        const SpecificNameMonth = async () => {
-            const res = await SecureAxios.get('/work-sheet')
-            // console.log('line nmbr',res.data)
-            const names = Array.from(new Set(res.data.map((rec) => rec.name)));
-                    setAllNames(names);
-                    const months = Array.from(new Set(res.data.map((rec) => getMonthYear(rec.date))));
-            setAllmonths(months);
+        const loadFilterOptions = async () => {
+            try {
+                const res = await SecureAxios.get('/work-sheet')
+                setAllNames(Array.from(new Set(res.data.map((rec) => rec.name))));
+                setAllmonths(Array.from(new Set(res.data.map((rec) => getMonthYear(rec.date)))));
+            } catch {
+                // filters keep their previous options
+            }
         }
+        loadFilterOptions()
+    }, [SecureAxios, data, workseetUpdate])
 
-       SpecificNameMonth()
-    }, [tasks,workseetUpdate])
+    const totalHours = tasks.reduce((sum, record) => sum + (parseFloat(record.hoursWorked) || 0), 0);
+    const people = new Set(tasks.map(t => t.email)).size;
+    const sorted = [...tasks].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const filtered = selectedName || selectedMonth;
 
+    const formatDate = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
+    const columns = [
+        {
+            id: 'employee', header: 'Employee', cell: r => (
+                <div className="min-w-0">
+                    <p className="truncate font-medium text-ink-800 dark:text-white">{r.name}</p>
+                    <p className="truncate text-sm text-ink-400">{r.email}</p>
+                </div>
+            )
+        },
+        { id: 'task', header: 'Task', cell: r => r.task },
+        { id: 'date', header: 'Date', cell: r => <span className="num">{formatDate(r.date)}</span> },
+        { id: 'month', header: 'Month', cell: r => getMonthYear(r.date) },
+        {
+            id: 'hours', header: 'Hours', align: 'right', cell: r => (
+                <span className="num rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-700/30 dark:text-amber-300">{r.hoursWorked} h</span>
+            )
+        },
+    ];
 
-
-
-
-
-
-    const handelFilterName = (e) => {
-        setSelectedName(e.target.value);
-        // refetch()
-    }
-    if (isPending) {
-        return <Spineer></Spineer>
-    }
     return (
-        <div className="container mx-auto p-4">
+        <div className="space-y-8">
             <Helmet>
                 <title>Employee Management || Progress</title>
             </Helmet>
-            <h1 className="text-xl font-bold mb-4">Progress</h1>
 
-            {/* Filters Section */}
-            <div className="flex gap-4 mb-4">
-                <div>
-                    <label className="block text-sm font-medium">Employee Name</label>
-                    <select
-                        defaultValue={selectedName}
-                        onChange={(e) => handelFilterName(e)}
-                        className="border rounded p-2 w-full"
-                    >
-                        <option value="">All Employees</option>
-                        {/* {Array.from(new Set(tasks.map((rec) => rec.email))).map((email) => (
-                            <option key={email} value={email}>
-                                {email}
-                            </option>
-                        ))} */}
-                        {allNames.map((email, index) => (
-                            <option key={index} value={email}>
-                                {email}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+            <DashHeader
+                title="Progress"
+                description="Work logged by your team. Filter by employee or month to see the hours behind a salary."
+            />
 
-                <div>
-                    <label className="block text-sm font-medium">Month</label>
-                    <select
-                        value={selectedMonth}
-                        onChange={(e) => setSelectedMonth(e.target.value)}
-                        className="border rounded p-2 w-full"
-                    >
-                        <option value="">All Months</option>
-                        {/* {Array.from(new Set(tasks.map((rec) => getMonthYear(rec.date)))).map((monthYear) => (
-                            <option key={monthYear} value={monthYear}>
-                                {monthYear}
-                            </option>
-                        ))} */}
-                        {allmonths.map((month, index) => (
-                            <option key={index} value={month}>
-                                {month}
-                            </option>
-                        ))}
-                    </select>
-                </div>
+            {/* Filters */}
+            <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 dark:border-line-dark dark:bg-ink-900 sm:flex-row sm:items-end">
+                <Field id="filter-name" label="Employee" className="sm:w-64">
+                    <Select id="filter-name" value={selectedName} onChange={(e) => setSelectedName(e.target.value)}>
+                        <option value="">All employees</option>
+                        {allNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </Select>
+                </Field>
+                <Field id="filter-month" label="Month" className="sm:w-56">
+                    <Select id="filter-month" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)}>
+                        <option value="">All months</option>
+                        {allmonths.map((month) => <option key={month} value={month}>{month}</option>)}
+                    </Select>
+                </Field>
+                {filtered && (
+                    <Button variant="ghost" onClick={() => { setSelectedName(""); setSelectedMonth(""); }}>
+                        Clear filters
+                    </Button>
+                )}
+                {isFetching && !isPending && (
+                    <span role="status" className="flex items-center gap-2 text-sm text-ink-400 sm:ml-auto sm:pb-3">
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-100 border-t-brand-600" /> Updating…
+                    </span>
+                )}
             </div>
 
-            {/* Total Hours Section */}
-            <div className="mb-4">
-                <h2 className="text-lg font-semibold">Total Work Hours: {totalHours}</h2>
-            </div>
+            {isError ? (
+                <EmptyState icon={FiAlertCircle} tone="danger" title="Work records couldn’t be loaded" description="The server didn’t respond. Refresh the page to try again." />
+            ) : (
+                <>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <StatTile icon={FiClock} tone="amber" label="Total hours" value={`${totalHours} h`} hint={filtered ? 'For the selected filters' : 'All records'} loading={isPending} />
+                        <StatTile icon={FiClipboard} label="Entries" value={tasks.length} hint="Work sheet rows" loading={isPending} />
+                        <StatTile icon={FiUsers} tone="neutral" label="Employees" value={people} hint="With logged work" loading={isPending} />
+                    </div>
 
-            {/* Work Records Table */}
-            <div className="overflow-x-auto">
-                <table className="table-auto border-collapse w-full">
-                    <thead>
-                        <tr className="bg-gray-200">
-                            <th className="border px-4 py-2">Employee Name</th>
-                            <th className="border px-4 py-2">Employee Email</th>
-                            <th className="border px-4 py-2">Date</th>
-                            <th className="border px-4 py-2">Month</th>
-                            <th className="border px-4 py-2">Hours Worked</th>
-                            <th className="border px-4 py-2">Task</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tasks.map((record) => {
-                            const monthYear = getMonthYear(record.date);
-                            return (
-                                <tr key={record._id}>
-                                    <td className="border px-4 py-2">{record.name}</td>
-                                    <td className="border px-4 py-2">{record.email}</td>
-                                    <td className="border px-4 py-2">{new Date(record.date).toLocaleDateString()}</td>
-                                    <td className="border px-4 py-2">{monthYear}</td>
-                                    <td className="border px-4 py-2">{record.hoursWorked}</td>
-                                    <td className="border px-4 py-2">{record.task}</td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-            </div>
+                    <DataTable
+                        caption="Work records"
+                        columns={columns}
+                        data={sorted}
+                        getRowId={r => r._id}
+                        loading={isPending}
+                        empty={
+                            <EmptyState
+                                icon={FiBarChart2}
+                                title={filtered ? 'No work matches these filters' : 'No work logged yet'}
+                                description={filtered ? 'Try another employee or month, or clear the filters.' : 'Entries appear here as employees fill in their work sheets.'}
+                            />
+                        }
+                        mobileCard={r => (
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="truncate font-semibold text-ink-800 dark:text-white">{r.name}</p>
+                                    <p className="mt-0.5 text-sm text-ink-500 dark:text-ink-300">{r.task}</p>
+                                    <p className="num mt-0.5 text-sm text-ink-400">{formatDate(r.date)}</p>
+                                </div>
+                                <span className="num shrink-0 rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 dark:bg-amber-700/30 dark:text-amber-300">{r.hoursWorked} h</span>
+                            </div>
+                        )}
+                    />
+                </>
+            )}
         </div>
     );
 };

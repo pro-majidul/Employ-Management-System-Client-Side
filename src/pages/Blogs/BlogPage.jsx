@@ -1,179 +1,99 @@
-// import React from "react";
+import { Helmet } from "react-helmet-async";
+import { FiArrowUpRight } from "react-icons/fi";
+import { Container, PageHeader } from "../../component/ui/Section";
+import { Stagger, StaggerItem } from "../../component/ui/Motion";
+import Badge from "../../component/ui/Badge";
 
-// const BlogPage = () => {
-//     const blogPosts = [
-//         {
-//             title: "The Future of Web Development",
-//             date: "February 19, 2025",
-//             author: "Hasanul Karim",
-//             excerpt:
-//                 "Discover the latest trends in web development, including AI-driven design, progressive web apps, and more...",
-//         },
-//         {
-//             title: "Why React is Dominating the Frontend World",
-//             date: "January 10, 2025",
-//             author: "Hasanul Karim",
-//             excerpt:
-//                 "React continues to lead the frontend industry with its component-based architecture, hooks, and strong community support...",
-//         },
-//         {
-//             title: "Building Scalable Applications with Node.js",
-//             date: "December 25, 2024",
-//             author: "Hasanul Karim",
-//             excerpt:
-//                 "Learn how to efficiently build scalable and high-performing backend applications using Node.js and Express.js...",
-//         },
-//         {
-//             title: "Mastering TypeScript for Large-Scale Applications",
-//             date: "November 15, 2024",
-//             author: "Hasanul Karim",
-//             excerpt:
-//                 "TypeScript is revolutionizing JavaScript development. Learn how to leverage its static typing for robust applications...",
-//         },
-//         {
-//             title: "The Rise of Serverless Computing",
-//             date: "October 5, 2024",
-//             author: "Hasanul Karim",
-//             excerpt:
-//                 "Serverless architecture is transforming backend development. Explore AWS Lambda, Azure Functions, and Firebase Functions...",
-//         },
-//         {
-//             title: "The Importance of UI/UX in Modern Web Design",
-//             date: "September 20, 2024",
-//             author: "Hasanul Karim",
-//             excerpt:
-//                 "User experience and intuitive design are key to web success. Learn best practices for crafting seamless digital experiences...",
-//         },
-//     ];
+// External articles about the technology the platform is built with.
+// Each opens on the publisher's site.
+const articles = [
+    {
+        title: "The Future of Web Development",
+        topic: "Web",
+        excerpt: "Trends shaping the web, including AI-assisted design and progressive web apps.",
+        link: 'https://www.geeksforgeeks.org/future-of-web-development/'
+    },
+    {
+        title: "Why React Dominates Frontend Development",
+        topic: "React",
+        excerpt: "How React’s components, hooks and community made it the default choice for interfaces like this one.",
+        link: 'https://medium.com/@manoharjgpsolutions/10-powerful-reasons-why-react-dominates-web-development-today-7d036ded43df'
+    },
+    {
+        title: "Building Scalable Applications with Node.js",
+        topic: "Node.js",
+        excerpt: "Patterns for fast, reliable backends with Node.js and Express, like the API behind this app.",
+        link: 'https://www.geeksforgeeks.org/building-scalable-applications-with-nodejs/'
+    },
+    {
+        title: "Mastering TypeScript",
+        topic: "TypeScript",
+        excerpt: "Benefits and best practices for using static types in large JavaScript codebases.",
+        link: 'https://www.telerik.com/blogs/mastering-typescript-benefits-best-practices'
+    },
+    {
+        title: "The Rise of Serverless Computing",
+        topic: "Serverless",
+        excerpt: "A research overview of serverless platforms such as AWS Lambda and Firebase Functions.",
+        link: 'https://dl.acm.org/doi/10.1145/3368454'
+    },
+    {
+        title: "The Importance of UI/UX Design",
+        topic: "Design",
+        excerpt: "Why clear, usable interfaces matter, and the practices that make them work.",
+        link: 'https://www.geeksforgeeks.org/importance-of-ui-ux-design/'
+    },
+];
 
-//     return (
-//         <div className=" text-gray-800 py-12 px-6 md:px-20">
-//             <div className="max-w-6xl mx-auto">
-//                 <h1 className="text-5xl font-bold text-center text-blue-600 mb-12">
-//                     Our Blog
-//                 </h1>
-//                 <p className="text-lg text-center text-gray-600 mb-10 max-w-3xl mx-auto">
-//                     Stay updated with the latest insights, trends, and case studies in the
-//                     world of technology, web development, and digital transformation.
-//                 </p>
-
-//                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-//                     {blogPosts.map((post, index) => (
-//                         <div
-//                             key={index}
-//                             className="bg-white p-6 rounded-lg shadow-lg hover:shadow-2xl transition duration-300"
-//                         >
-//                             <h2 className="text-2xl font-semibold text-gray-900 mb-3">
-//                                 {post.title}
-//                             </h2>
-//                             <p className="text-gray-600 text-sm mb-2">
-//                                 {post.date} • By {post.author}
-//                             </p>
-//                             <p className="text-lg text-gray-700 leading-relaxed">
-//                                 {post.excerpt}
-//                             </p>
-//                             <button className="mt-4 text-blue-600 font-semibold hover:underline">
-//                                 Read More →
-//                             </button>
-//                         </div>
-//                     ))}
-//                 </div>
-//             </div>
-//         </div>
-//     );
-// };
-
-// export default BlogPage;
-
-import React from "react";
-import { Link } from "react-router-dom";
+const sourceOf = (url) => new URL(url).hostname.replace(/^www\./, '');
 
 const BlogPage = () => {
-    const blogPosts = [
-        {
-            title: "The Future of Web Development",
-            date: "February 19, 2025",
-            author: "Hasanul Karim",
-            excerpt:
-                "Discover the latest trends in web development, including AI-driven design, progressive web apps, and more...",
-            link: 'https://www.geeksforgeeks.org/future-of-web-development/'
-        },
-        {
-            title: "Why React is Dominating the Frontend World",
-            date: "January 10, 2025",
-            author: "Hasanul Karim",
-            excerpt:
-                "React continues to lead the frontend industry with its component-based architecture, hooks, and strong community support...",
-            link: 'https://medium.com/@manoharjgpsolutions/10-powerful-reasons-why-react-dominates-web-development-today-7d036ded43df'
-        },
-        {
-            title: "Building Scalable Applications with Node.js",
-            date: "December 25, 2024",
-            author: "Hasanul Karim",
-            excerpt:
-                "Learn how to efficiently build scalable and high-performing backend applications using Node.js and Express.js...",
-            link: 'https://www.geeksforgeeks.org/building-scalable-applications-with-nodejs/'
-        },
-        {
-            title: "Mastering TypeScript for Large-Scale Applications",
-            date: "November 15, 2024",
-            author: "Hasanul Karim",
-            excerpt:
-                "TypeScript is revolutionizing JavaScript development. Learn how to leverage its static typing for robust applications...",
-            link: 'https://www.telerik.com/blogs/mastering-typescript-benefits-best-practices'
-        },
-        {
-            title: "The Rise of Serverless Computing",
-            date: "October 5, 2024",
-            author: "Hasanul Karim",
-            excerpt:
-                "Serverless architecture is transforming backend development. Explore AWS Lambda, Azure Functions, and Firebase Functions...",
-            link: 'https://dl.acm.org/doi/10.1145/3368454'
-        },
-        {
-            title: "The Importance of UI/UX in Modern Web Design",
-            date: "September 20, 2024",
-            author: "Hasanul Karim",
-            excerpt:
-                "User experience and intuitive design are key to web success. Learn best practices for crafting seamless digital experiences...",
-            link: 'https://www.geeksforgeeks.org/importance-of-ui-ux-design/'
-        },
-    ];
-
     return (
-        <div className="text-gray-800 py-12 px-6 pt-28 md:px-20 bg-gradient-to-b from-blue-50 to-white">
-            <div className="max-w-6xl mx-auto">
-                <h1 className="text-5xl font-bold text-center text-blue-600 mb-12 animate-fade-in">
-                    Our Blog
-                </h1>
-                <p className="text-lg text-center text-gray-600 mb-10 max-w-3xl mx-auto">
-                    Stay updated with the latest insights, trends, and case studies in the
-                    world of technology, web development, and digital transformation.
-                </p>
+        <>
+            <Helmet>
+                <title>Employee Management || Resources</title>
+            </Helmet>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {blogPosts.map((post, index) => (
-                        <div
-                            key={index}
-                            className="bg-white p-6 rounded-lg shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:scale-105 border border-transparent hover:border-blue-500"
+            <PageHeader
+                title="Resources"
+                description="Articles on the technology this platform is built with. Each one opens on the publisher’s site."
+            />
+
+            <Container className="py-16 md:py-20">
+                <Stagger as="ul" stagger={0.07} className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {articles.map((post) => (
+                        <StaggerItem
+                            as="li"
+                            key={post.link}
+                            whileHover={{ y: -6, transition: { duration: 0.25 } }}
                         >
-                            <h2 className="text-2xl font-semibold text-gray-900 mb-3">
-                                {post.title}
-                            </h2>
-                            <p className="text-gray-600 text-sm mb-2">
-                                {post.date} • By {post.author}
-                            </p>
-                            <p className="text-lg text-gray-700 leading-relaxed">
-                                {post.excerpt}
-                            </p>
-                            <Link to={post.link}><button className="mt-4 text-blue-600 font-semibold hover:underline transition-all duration-300 hover:text-blue-800">
-                                Read More →
-                            </button></Link>
-                        </div>
+                            <a
+                                href={post.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group flex h-full flex-col rounded-2xl border border-line bg-white p-7 transition-[border-color,box-shadow] duration-300 hover:border-brand-200 hover:shadow-[0_24px_48px_-32px_rgba(52,69,196,0.55)] dark:border-line-dark dark:bg-ink-900 dark:hover:border-brand-700"
+                            >
+                                <div className="flex items-center justify-between gap-4">
+                                    <Badge tone="brand">{post.topic}</Badge>
+                                    <FiArrowUpRight
+                                        aria-hidden="true"
+                                        className="h-5 w-5 text-ink-300 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand-600 dark:group-hover:text-brand-300"
+                                    />
+                                </div>
+                                <h2 className="mt-5 text-xl font-bold leading-snug transition-colors group-hover:text-brand-700 dark:group-hover:text-brand-200">
+                                    {post.title}
+                                </h2>
+                                <p className="mt-3 flex-1 leading-relaxed text-ink-500 dark:text-ink-300">{post.excerpt}</p>
+                                <p className="mt-6 text-sm text-ink-400">
+                                    {sourceOf(post.link)}
+                                    <span className="sr-only"> (opens in a new tab)</span>
+                                </p>
+                            </a>
+                        </StaggerItem>
                     ))}
-                </div>
-            </div>
-        </div>
+                </Stagger>
+            </Container>
+        </>
     );
 };
 

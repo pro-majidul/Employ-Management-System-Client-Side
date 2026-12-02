@@ -1,3 +1,88 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem; /* keeps anchor targets clear of the fixed navbar */
+  }
+
+  body {
+    @apply bg-paper font-sans text-ink-800 antialiased dark:bg-ink-950 dark:text-ink-100;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight text-ink-800 dark:text-white;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-paper dark:ring-brand-300 dark:ring-offset-ink-950;
+  }
+
+  ::selection {
+    @apply bg-brand-100 text-ink-800;
+  }
+}
+
+@layer utilities {
+  /* Same-width digits so salaries, hours and dates line up in columns */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Used by existing loading buttons (PiSpinnerLight className="spin") */
+  .spin {
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+/* Toast colours follow the theme */
+:root {
+  --toastify-font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+  --toastify-color-success: #1F8A5B;
+  --toastify-color-error: #C23B36;
+  --toastify-color-info: #3445C4;
+  --toastify-color-warning: #E39B2D;
+}
+
+.dark {
+  --toastify-color-light: #17213A;
+  --toastify-text-color-light: #E6EAF2;
+  color-scheme: dark;
+}
+
+/* react-datepicker: full-width input, brand colours, dark mode */
+.react-datepicker-wrapper { width: 100%; }
+.react-datepicker-popper { z-index: 60; }
+.react-datepicker {
+  font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+  border-color: #E2E5EB;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 32px -12px rgba(23, 33, 58, 0.28);
+}
+.react-datepicker__header { background: #F6F7F9; border-bottom-color: #E2E5EB; }
+.react-datepicker__day--selected,
+.react-datepicker__day--keyboard-selected { background: #3445C4 !important; color: #fff !important; border-radius: 8px; }
+.react-datepicker__day:hover { border-radius: 8px; background: #EEF0FC; }
+.react-datepicker__triangle { display: none; }
+
+.dark .react-datepicker { background: #17213A; border-color: #26314B; color: #E6EAF2; }
+.dark .react-datepicker__header { background: #111A2E; border-bottom-color: #26314B; }
+.dark .react-datepicker__current-month,
+.dark .react-datepicker__day-name,
+.dark .react-datepicker__day { color: #E6EAF2; }
+.dark .react-datepicker__day:hover { background: #253049; }
+.dark .react-datepicker__day--outside-month { color: #6B7690; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

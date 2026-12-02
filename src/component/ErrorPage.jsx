@@ -1,20 +1,52 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { Stagger, StaggerItem } from './ui/Motion';
+import Button from './ui/Button';
+import ThemeToggle from './ui/ThemeToggle';
+import logo from '../assets/logo.png';
 
+// Shown for unknown URLs (404) and for unexpected errors while rendering a page
 const ErrorPage = () => {
+    const error = useRouteError();
+    const notFound = !error || (isRouteErrorResponse(error) && error.status === 404);
+
+    const code = notFound ? '404' : isRouteErrorResponse(error) ? String(error.status) : 'Error';
+    const title = notFound ? 'This page doesn’t exist' : 'Something went wrong on this page';
+    const message = notFound
+        ? 'The link may be broken, or the page may have moved. Check the address or go back to the home page.'
+        : 'Reload the page to try again. If it keeps happening, contact us and tell us what you were doing.';
+
     return (
-        <section className="flex items-center h-full p-16 dark:bg-gray-50 dark:text-gray-800">
-            <div className="container flex flex-col items-center justify-center px-5 mx-auto my-8">
-                <div className="max-w-md text-center">
-                    <h2 className="mb-8 font-extrabold text-9xl dark:text-gray-400">
-                        <span className="sr-only">Error</span>404
-                    </h2>
-                    <p className="text-2xl font-semibold md:text-3xl">Sorry, we couldn't find this page.</p>
-                    <p className="mt-4 mb-8 dark:text-gray-600">But dont worry, you can find plenty of other things on our homepage.</p>
-                    <Link rel="noopener noreferrer" to='/' className="px-8 py-3 font-semibold rounded dark:bg-violet-600 dark:text-gray-50">Back to homepage</Link>
-                </div>
-            </div>
-        </section>
+        <div className="flex min-h-screen flex-col">
+            <Helmet>
+                <title>{`Employee Management || ${notFound ? 'Page not found' : 'Error'}`}</title>
+            </Helmet>
+            <header className="mx-auto flex h-16 w-full max-w-content items-center justify-between px-5 sm:px-8">
+                <Link to="/" className="flex items-center gap-2.5 rounded-lg">
+                    <img src={logo} alt="" className="h-8 w-8" />
+                    <span className="font-display text-lg font-bold text-ink-800 dark:text-white">Employee Management</span>
+                </Link>
+                <ThemeToggle />
+            </header>
+
+            <main className="flex flex-1 items-center px-5 pb-24 sm:px-8">
+                <Stagger onMount stagger={0.1} className="mx-auto max-w-xl text-center">
+                    <StaggerItem
+                        as="p"
+                        aria-hidden="true"
+                        className="num select-none font-display text-[7rem] font-extrabold leading-none tracking-tighter text-brand-100 dark:text-ink-800 sm:text-[9rem]"
+                    >
+                        {code}
+                    </StaggerItem>
+                    <StaggerItem as="h1" className="-mt-4 text-3xl font-bold sm:text-4xl">{title}</StaggerItem>
+                    <StaggerItem as="p" className="mt-4 text-lg leading-relaxed text-ink-500 dark:text-ink-300">{message}</StaggerItem>
+                    <StaggerItem className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+                        <Button to="/" size="lg">Go to the home page</Button>
+                        <Button to="/contactus" variant="secondary" size="lg">Contact us</Button>
+                    </StaggerItem>
+                </Stagger>
+            </main>
+        </div>
     );
 };
 

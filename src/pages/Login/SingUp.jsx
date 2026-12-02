@@ -1,32 +1,53 @@
-import Lottie from "lottie-react";
-import GoogleLogin from "../../Shared/GoogleLogin";
-import registerImg from '../../assets/Animation - 1736793165310.json'
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form"
+import { Helmet } from "react-helmet-async";
 import axios from "axios";
-import { PiSpinnerLight } from "react-icons/pi";
-import { useState } from "react";
-import useAuth from "../../hooks/UseAuth";
 import { toast } from "react-toastify";
+import { FiCamera } from "react-icons/fi";
+import GoogleLogin from "../../Shared/GoogleLogin";
+import useAuth from "../../hooks/UseAuth";
 import usePublicAxios from "../../hooks/usePublicAxios";
+import AuthLayout, { OrDivider } from "./AuthLayout";
+import { Field, Input, PasswordInput } from "../../component/ui/Field";
+import Button from "../../component/ui/Button";
+import { authErrorMessage } from "../../Shared/authErrors";
+
+const panelPoints = [
+    { role: 'Employee', text: 'Register as an employee to log your hours and see every salary payment.' },
+    { role: 'HR', text: 'Register as HR to verify your team and request their pay.' },
+    { role: 'Admin', text: 'Admins are set up by your organization and pay approved salaries.' },
+];
+
+const roles = [
+    { value: 'Employee', description: 'Log hours, see payments' },
+    { value: 'HR', description: 'Verify staff, request pay' },
+];
+
+const PASSWORD_HINT = 'At least 6 characters, with one capital letter and one special character.';
 
 const SingUp = () => {
     const [loading, setLoading] = useState(false)
-    const { setUser, userProfileUpdate, UserSignUp } = useAuth();
+    const { setUser, userProfileUpdate, UserSignUp, setLoading: setAuthLoading } = useAuth();
     const publicAxios = usePublicAxios()
     const navigate = useNavigate()
     const location = useLocation();
     const redirect = location?.state?.from || '/';
-    // console.log('location is ', location, 'pathname is ', redirect)
 
+    const { register, handleSubmit, watch, formState: { errors }, } = useForm({
+        defaultValues: { role: 'Employee' },
+    })
 
-    const { register, handleSubmit, formState: { errors }, } = useForm()
+    // Live preview of the chosen profile photo
+    const photoFiles = watch('photo')
+    const photoFile = photoFiles?.[0]
+    const photoPreview = useMemo(() => (photoFile ? URL.createObjectURL(photoFile) : null), [photoFile])
+    useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview) }, [photoPreview])
 
     const onSubmit = async (data) => {
-        // console.log(data)
         const salary = parseInt(data.salary);
         if (salary < 0) {
-            return toast.error('Please provide a positive salary number')
+            return toast.error('Enter a salary of 0 or more.')
         }
         const imagefile = { image: data.photo[0] }
         setLoading(true)
@@ -40,7 +61,6 @@ const SingUp = () => {
 
             const result = await UserSignUp(data?.email, data?.password);
             await userProfileUpdate(data?.name, photo);
-            // console.log(result)
 
             const userInfo = {
                 name: data.name,
@@ -52,226 +72,193 @@ const SingUp = () => {
                 image: photo
             }
 
-            const response = await publicAxios.post('/users', userInfo)
-            console.log(response.data)
+            await publicAxios.post('/users', userInfo)
             setUser(result.user)
             navigate(redirect)
-            toast.success('user Login success')
-            // console.log(response)
-
-
+            toast.success('Account created')
         } catch (err) {
-            // console.log(err)
-            toast.error(`${err.message}`)
-
+            // Clear both spinners so the form can be submitted again
+            setLoading(false)
+            setAuthLoading(false)
+            toast.error(authErrorMessage(err))
         }
-        // finally {
-        //     setLoading(false)
-        // }
-
-
     }
+
     return (
-        <section className='max-w-7xl pt-16 w-full mx-auto px-4'>
+        <>
+            <Helmet>
+                <title>Employee Management || SignUp</title>
+            </Helmet>
+            <AuthLayout
+                panelTitle="One account for your hours, your team and your pay"
+                panelPoints={panelPoints}
+                title="Create your account"
+                subtitle="It takes about two minutes. You can sign in straight away."
+                footer={
+                    <>
+                        Already have an account?{' '}
+                        <Link to='/signin' state={location.state} className="font-semibold text-brand-700 underline-offset-4 hover:underline dark:text-brand-300">
+                            Sign in
+                        </Link>
+                    </>
+                }
+            >
+                <GoogleLogin></GoogleLogin>
+                <OrDivider />
 
-            <div className="min-h-screen md:flex items-center md:p-16 md:gap-16 justify-center bg-gray-100">
-                <div className="flex-1 max-w-xl">
-                    <Lottie animationData={registerImg} loop={true} />
-                </div>
-                <div className="bg-white flex-1 p-8 rounded-lg shadow-md w-full max-w-xl">
-                    <h1 className="text-2xl font-bold mb-6 text-center">
-                        Register Now
-                    </h1>
-                    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                        <div className="space-y-1 text-sm">
-                            <label className="block ">Name</label>
-                            <input
-                                {...register("name", { required: true })}
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-10" noValidate>
+                    {/* Account */}
+                    <fieldset className="space-y-5">
+                        <legend className="mb-5 font-display text-lg font-bold text-ink-800 dark:text-white">Your account</legend>
 
+                        {/* Photo with preview */}
+                        <div className="flex items-center gap-5">
+                            <label
+                                htmlFor="photo"
+                                className="group relative flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-line bg-ink-50 text-ink-400 transition-colors hover:border-brand-400 hover:text-brand-600 dark:border-line-dark dark:bg-ink-800"
+                            >
+                                {photoPreview ? (
+                                    <img src={photoPreview} alt="Selected profile photo" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                                ) : (
+                                    <FiCamera className="h-6 w-6" aria-hidden="true" />
+                                )}
+                            </label>
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-ink-700 dark:text-ink-200">Profile photo</p>
+                                {/* Native input is visually hidden; the label below acts as its button */}
+                                <input
+                                    type="file"
+                                    id="photo"
+                                    {...register("photo", { required: 'Add a profile photo.' })}
+                                    accept="image/*"
+                                    aria-invalid={errors.photo ? 'true' : 'false'}
+                                    className="peer sr-only"
+                                />
+                                <label
+                                    htmlFor="photo"
+                                    className="mt-1.5 inline-flex cursor-pointer items-center rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-100 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 dark:bg-ink-800 dark:text-brand-200 dark:hover:bg-ink-700"
+                                >
+                                    {photoFile ? 'Change photo' : 'Choose photo'}
+                                </label>
+                                <p className="mt-1.5 truncate text-sm text-ink-400">
+                                    {photoFile ? photoFile.name : 'JPG or PNG, square works best'}
+                                </p>
+                                {errors.photo && <p role="alert" className="mt-1.5 text-sm text-danger-600 dark:text-red-400">{errors.photo.message}</p>}
+                            </div>
+                        </div>
+
+                        <Field id="name" label="Full name" error={errors.name?.message}>
+                            <Input
+                                id="name"
                                 type="text"
-                                name="name"
-                                placeholder="Type here"
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm shadow-sm placeholder-gray-400
-                              focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
-                            {errors.name && <span className='text-red-500'>This field is required</span>}
-                        </div>
-                        <div >
-                            <label htmlFor="email" className="block text-start  text-sm font-medium text-gray-700">
-                                Email
-                            </label>
-                            <input
-                                type="email"
-                                id="email"
-                                name="email"
-                                {...register("email", { required: true })}
-                                autoComplete="username"
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm shadow-sm placeholder-gray-400
-                                   focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                                placeholder="you@example.com"
-                                required
+                                autoComplete="name"
+                                placeholder="e.g. Nadia Islam"
+                                aria-invalid={errors.name ? 'true' : 'false'}
+                                {...register("name", { required: 'Enter your name.' })}
                             />
-                            {errors.email?.type === "required" && (
-                                <p role="alert" className='text-red-600'>email name is required</p>
-                            )}
-                        </div>
-                        <div >
-                            <label className="block text-start  text-sm font-medium text-gray-700">
-                                Password
-                            </label>
-                            <input
+                        </Field>
+                        <Field id="email" label="Email" error={errors.email?.message}>
+                            <Input
+                                id="email"
+                                type="email"
+                                autoComplete="username"
+                                placeholder="you@company.com"
+                                aria-invalid={errors.email ? 'true' : 'false'}
+                                {...register("email", {
+                                    required: 'Enter your email.',
+                                    pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid email address.' },
+                                })}
+                            />
+                        </Field>
+                        <Field id="password" label="Password" hint={PASSWORD_HINT} error={errors.password?.message}>
+                            <PasswordInput
                                 id="password"
-                                type="password"
-                                autoComplete="current-password"
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm shadow-sm placeholder-gray-400
-                                focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                                placeholder="Enter your bank account number"
-
+                                autoComplete="new-password"
+                                placeholder="Create a password"
+                                aria-invalid={errors.password ? 'true' : 'false'}
                                 {...register("password", {
-                                    required: "Password is required",
+                                    required: "Enter a password.",
                                     validate: {
                                         minLength: value =>
-                                            value.length >= 6 || "Password must be at least 6 characters",
+                                            value.length >= 6 || "Use at least 6 characters.",
                                         hasUppercase: value =>
-                                            /[A-Z]/.test(value) || "Password must contain at least one uppercase letter",
+                                            /[A-Z]/.test(value) || "Add at least one capital letter.",
                                         hasSpecialChar: value =>
-                                            /[!@#$%^&*(),.?":{}|<>]/.test(value) || "Password must contain at least one special character"
+                                            /[!@#$%^&*(),.?":{}|<>]/.test(value) || "Add at least one special character, like ! or @.",
                                     }
                                 })}
                             />
-                            {errors.password && (
-                                <p className="text-red-500 text-sm mt-1">{errors.password.message}</p>
-                            )}
+                        </Field>
+                    </fieldset>
+
+                    {/* Job */}
+                    <fieldset className="space-y-5">
+                        <legend className="mb-5 font-display text-lg font-bold text-ink-800 dark:text-white">Your job</legend>
+
+                        <div>
+                            <p id="role-label" className="mb-1.5 text-sm font-medium text-ink-700 dark:text-ink-200">Role</p>
+                            <div role="radiogroup" aria-labelledby="role-label" className="grid grid-cols-2 gap-3">
+                                {roles.map(role => (
+                                    <label
+                                        key={role.value}
+                                        className="cursor-pointer rounded-xl border border-line p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-ink-300 hover:shadow-[0_10px_24px_-16px_rgba(23,33,58,0.4)] has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 dark:border-line-dark dark:hover:border-ink-500 dark:has-[:checked]:border-brand-300 dark:has-[:checked]:bg-brand-900/40"
+                                    >
+                                        <input type="radio" value={role.value} className="sr-only" {...register("role", { required: true })} />
+                                        <span className="block font-semibold text-ink-800 dark:text-white">{role.value}</span>
+                                        <span className="mt-0.5 block text-sm text-ink-500 dark:text-ink-300">{role.description}</span>
+                                    </label>
+                                ))}
+                            </div>
                         </div>
-                        <div >
-                            <label htmlFor="role" className="block text-start   text-sm font-medium text-gray-700">
-                                Role
-                            </label>
-                            <select
-                                id="role"
-                                name="role"
-                                {...register("role", { required: true })}
-                                className="mt-1 block w-full pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-sky-500 focus:border-sky-500 sm:text-sm rounded-md"
-                                required
-                            >
-                                <option disabled value="">Select a role</option>
-                                <option value="Employee">Employee</option>
-                                <option value="HR">HR</option>
-                            </select>
-                            {errors.role?.type === "required" && (
-                                <p role="alert" className='text-red-600'>Role name is required</p>
-                            )}
-                        </div>
-                        <div >
-                            <label htmlFor="bankAccountNo" className="block text-start  text-sm font-medium text-gray-700">
-                                Bank Account Number
-                            </label>
-                            <input
-                                type="number"
-                                id="bankAccountNo"
-                                name="bankAccountNo"
-                                {...register("bankAccountNo", { required: true })}
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm shadow-sm placeholder-gray-400
-                                       focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                                placeholder="Enter your bank account number"
-                            />
-                            {errors.bankAccountNo?.type === "required" && (
-                                <p role="alert" className='text-red-600'>bankAccountNo number is required</p>
-                            )}
-                        </div>
-                        <div >
-                            <label htmlFor="salary" className="block text-start  text-sm font-medium text-gray-700">
-                                Salary
-                            </label>
-                            <input
-                                type="number"
-                                id="salary"
-                                name="salary"
-                                {...register("salary", { required: true })}
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm shadow-sm placeholder-gray-400
-                                       focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                                placeholder="Enter your salary"
-                            />
-                            {errors.salary?.type === "required" && (
-                                <p role="alert" className='text-red-600'>salary is required</p>
-                            )}
-                        </div>
-                        <div >
-                            <label htmlFor="designation" className="block text-start  text-sm font-medium text-gray-700">
-                                Designation
-                            </label>
-                            <input
-                                type="text"
+
+                        <Field id="designation" label="Job title" error={errors.designation?.message}>
+                            <Input
                                 id="designation"
-                                name="designation"
-                                {...register("designation", { required: true })}
-                                className="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md text-sm shadow-sm placeholder-gray-400
-                                       focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
-                                placeholder="e.g., Sales Assistant, Digital Marketer"
+                                type="text"
+                                placeholder="e.g. Sales Assistant, Digital Marketer"
+                                aria-invalid={errors.designation ? 'true' : 'false'}
+                                {...register("designation", { required: 'Enter your job title.' })}
                             />
-                            {errors.designation?.type === "required" && (
-                                <p role="alert" className='text-red-600'>designation name is required</p>
-                            )}
-                        </div>
-                        <div>
-                            <label htmlFor="photo" className="block text-sm text-start font-medium text-gray-700">
-                                Photo
-                            </label>
-                            <input
-                                type="file"
-                                id="photo"
-                                {...register("photo", { required: true })}
-                                name="photo"
-                                accept="image/*"
-                                className="mt-1 block w-full text-sm text-gray-500
-                                       file:mr-4 file:py-2 file:px-4
-                                       file:rounded-md file:border-0
-                                       file:text-sm file:font-semibold
-                                       file:bg-sky-50 file:text-sky-700
-                                       hover:file:bg-sky-100"
-                            />
-                            {errors.photo?.type === "required" && (
-                                <p className='text-red-500'>Image Filed is Required</p>
-                            )}
-                        </div>
+                        </Field>
 
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <Field id="salary" label="Monthly salary (USD)" error={errors.salary?.message}>
+                                <Input
+                                    id="salary"
+                                    type="number"
+                                    min="0"
+                                    inputMode="numeric"
+                                    placeholder="e.g. 5000"
+                                    aria-invalid={errors.salary ? 'true' : 'false'}
+                                    {...register("salary", {
+                                        required: 'Enter your salary.',
+                                        min: { value: 0, message: 'Enter a salary of 0 or more.' },
+                                    })}
+                                />
+                            </Field>
+                            <Field id="bankAccountNo" label="Bank account number" error={errors.bankAccountNo?.message}>
+                                <Input
+                                    id="bankAccountNo"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    placeholder="Digits only"
+                                    aria-invalid={errors.bankAccountNo ? 'true' : 'false'}
+                                    {...register("bankAccountNo", {
+                                        required: 'Enter your bank account number.',
+                                        pattern: { value: /^\d+$/, message: 'Use digits only.' },
+                                    })}
+                                />
+                            </Field>
+                        </div>
+                    </fieldset>
 
-                        <div>
-                            <button
-                                type="submit"
-                                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500"
-                            >
-                                {loading ? <PiSpinnerLight className="text-2xl spin" /> : 'Register'}
-                            </button>
-                        </div>
-                    </form>
-                    <div className="mt-6">
-                        <div className="relative">
-                            <div className="absolute inset-0 flex items-center">
-                                <div className="w-full border-t border-gray-300"></div>
-                            </div>
-                            <div className="relative flex justify-center text-sm">
-                                <span className="px-2 bg-white text-gray-500">Or continue with</span>
-                            </div>
-                        </div>
-                        <div className="mt-6">
-                            <GoogleLogin></GoogleLogin>
-                        </div>
-                    </div>
-                    <p className="mt-4  text-center text-sm text-gray-600">
-                        Already have an account?
-                        <Link to='/signin'>
-                            <button
-                                type="button"
-
-                                className="font-medium ml-1 text-sky-600 hover:text-sky-500"
-                            >
-                                Sign In
-                            </button>
-                        </Link>
-                    </p>
-                </div>
-            </div>
-        </section>
+                    <Button type="submit" size="lg" block loading={loading}>
+                        Create account
+                    </Button>
+                </form>
+            </AuthLayout>
+        </>
     );
 };
 

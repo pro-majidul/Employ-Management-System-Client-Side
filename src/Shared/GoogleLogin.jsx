@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { FcGoogle } from 'react-icons/fc';
 import useAuth from '../hooks/UseAuth';
 import usePublicAxios from '../hooks/usePublicAxios';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-
+import Button from '../component/ui/Button';
+import { authErrorMessage } from './authErrors';
 
 const GoogleLogin = () => {
     const { googleLogin, setUser, logoutUser, setLoading } = useAuth()
+    const [busy, setBusy] = useState(false)
     const publicAxios = usePublicAxios()
     const location = useLocation();
     const navigate = useNavigate();
@@ -14,11 +17,12 @@ const GoogleLogin = () => {
 
     const handelGoogleLogin = async () => {
         setLoading(true)
+        setBusy(true)
         try {
             const result = await googleLogin()
-            // console.log(result.user);
             setUser(result.user)
             navigate(redirect)
+            // New Google users start as employees with generated placeholder details
             const userInfo = {
                 name: result.user.displayName,
                 email: result.user.email,
@@ -27,40 +31,33 @@ const GoogleLogin = () => {
                 salary: Math.floor(Math.random() * 5000) + 5000,
                 designation: 'Employee',
                 image: result.user.photoURL,
-                
             }
 
-            const res = await publicAxios.put('/users', userInfo);
-            // console.log(res, 'line 34')
-            // console.log(res.data)
-            toast.success('user login SuccessFull')
+            await publicAxios.put('/users', userInfo);
+            toast.success('Signed in with Google')
         } catch (err) {
-            // console.log(err);
             if (err.status === 404) {
                 logoutUser()
                 setUser(null)
-                toast.error(`${err.response.data.message}`)
-            } else {
-
-                toast.error(`${err.code}`)
             }
-            // console.log('err is', err.response.data.message)
+            toast.error(authErrorMessage(err))
         } finally {
             setLoading(false)
+            setBusy(false)
         }
-
-
     }
 
     return (
-        <button
+        <Button
             onClick={handelGoogleLogin}
-            type="button"
-            className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500"
+            variant="secondary"
+            size="lg"
+            block
+            disabled={busy}
         >
-            <FcGoogle className="h-5 w-5 mr-2" />
-            Sign in with Google
-        </button>
+            <FcGoogle className="h-5 w-5" aria-hidden="true" />
+            Continue with Google
+        </Button>
     );
 };
 

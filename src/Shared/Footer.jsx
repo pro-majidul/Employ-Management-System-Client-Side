@@ -1,69 +1,71 @@
-
 import { Link } from 'react-router-dom';
-import { FaFacebook, FaGithub, FaInstagram, FaLinkedin, FaTwitter } from 'react-icons/fa';
 import logo from '../assets/logo.png'
+import { Container } from '../component/ui/Section';
+import Button from '../component/ui/Button';
+
+const columns = [
+    {
+        title: 'Product',
+        links: [
+            { to: '/', label: 'Home' },
+            { to: '/#how-it-works', label: 'How it works' },
+            { to: '/signup', label: 'Create an account' },
+        ],
+    },
+    {
+        title: 'Company',
+        links: [
+            { to: '/aboutus', label: 'About' },
+            { to: '/contactus', label: 'Contact' },
+            { to: '/terms', label: 'Terms & Privacy' },
+        ],
+    },
+];
+
 const Footer = () => {
     return (
-        <footer className="bg-gray-900 text-gray-300">
-            <div className="max-w-7xl mx-auto px-4 py-12">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                    {/* Company Info */}
-                    <div className="space-y-4">
-                        <img className='h-[80px] w-[80px]' src={logo} alt="" />
-                        <h3 className="text-lg font-semibold text-white">Employee Management</h3>
-                        <p className="text-sm">Creating beautiful experiences since 2023.</p>
-                        <div className="flex space-x-4">
-                            <Link className="hover:text-white"><FaFacebook size={20} /></Link>
-                            <Link className="hover:text-white"><FaTwitter size={20} /></Link>
-                            <Link className="hover:text-white"><FaInstagram size={20} /></Link>
-                            <Link className="hover:text-white"><FaLinkedin size={20} /></Link>
-                            <Link className="hover:text-white"><FaGithub size={20} /></Link>
+        <footer className="bg-ink-800 text-ink-200 dark:bg-ink-900">
+            <Container className="py-14">
+                <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1.4fr]">
+                    {/* Brand */}
+                    <div>
+                        <Link to='/' className="inline-flex items-center gap-2.5 rounded-lg">
+                            <img className='h-8 w-8' src={logo} alt="" />
+                            <span className="font-display text-lg font-bold text-white">Employee Management</span>
+                        </Link>
+                        <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-300">
+                            Work sheets, HR verification and salary payments for small teams, in one place.
+                        </p>
+                    </div>
+
+                    {columns.map(col => (
+                        <div key={col.title}>
+                            <h2 className="font-sans text-sm font-semibold text-white">{col.title}</h2>
+                            <ul className="mt-4 space-y-3 text-sm">
+                                {col.links.map(link => (
+                                    <li key={link.label}>
+                                        <Link to={link.to} className="text-ink-300 transition-colors hover:text-white">{link.label}</Link>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
-                    </div>
+                    ))}
 
-                    {/* Quick Links */}
+                    {/* Contact prompt */}
                     <div>
-                        <h3 className="text-lg font-semibold text-white mb-4">Quick Links</h3>
-                        <ul className="space-y-2">
-                            <li><Link to='/' className="hover:text-white transition-colors duration-300">Home</Link></li>
-                            <li><Link to='/contactus' className="hover:text-white transition-colors duration-300">Contact Us</Link></li>
-                            <li><Link className="hover:text-white transition-colors duration-300">Services</Link></li>
-
-                        </ul>
-                    </div>
-
-                    {/* Services */}
-                    {/* <div>
-                        <h3 className="text-lg font-semibold text-white mb-4">Services</h3>
-                        <ul className="space-y-2">
-                            <li><Link className="hover:text-white transition-colors duration-300">Web Design</Link></li>
-                            <li><Link className="hover:text-white transition-colors duration-300">Web Development</Link></li>
-                            <li><Link className="hover:text-white transition-colors duration-300">SEO Optimization</Link></li>
-                            <li><Link className="hover:text-white transition-colors duration-300">Digital Marketing</Link></li>
-                        </ul>
-                    </div> */}
-
-                    {/* Newsletter */}
-                    <div>
-                        <h3 className="text-lg font-semibold text-white mb-4">Subscribe to Our Newsletter</h3>
-                        <form className="space-y-2">
-                            <input
-                                type="email"
-                                placeholder="Enter your email"
-                                className="bg-gray-800 px-2 py-4 w-full rounded-xl border border-gray-700 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500"
-                            />
-                            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 px-2 py-2 rounded-xl text-white">
-                                Subscribe
-                            </button>
-                        </form>
+                        <h2 className="font-sans text-sm font-semibold text-white">Need help setting up payroll?</h2>
+                        <p className="mt-4 text-sm leading-relaxed text-ink-300">
+                            Tell us about your team and we&apos;ll help you get started.
+                        </p>
+                        <Button to='/contactus' variant="inverse" size="sm" className="mt-5">Contact us</Button>
                     </div>
                 </div>
 
-                {/* Bottom Bar */}
-                <div className="mt-8 pt-8 border-t border-gray-800 text-sm text-center">
+                <div className="mt-12 flex flex-col gap-2 border-t border-white/10 pt-6 text-sm text-ink-400 sm:flex-row sm:justify-between">
                     <p>&copy; {new Date().getFullYear()} Employee Management. All rights reserved.</p>
+                    <Link to='/terms' className="hover:text-white">Terms &amp; Privacy</Link>
                 </div>
-            </div>
+            </Container>
         </footer>
     );
 };

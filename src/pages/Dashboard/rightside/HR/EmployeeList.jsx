@@ -1,50 +1,59 @@
+/* eslint-disable react/prop-types */
 import { useState } from "react";
-// import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getCoreRowModel, useReactTable } from "@tanstack/react-table";
 import { Link } from "react-router-dom";
-import { RxCross2 } from "react-icons/rx";
-import { RiVerifiedBadgeFill } from "react-icons/ri";
-// import useAuth from "../../../../hooks/UseAuth";
-import useSecureAxios from "../../../../hooks/useSecureAxios";
-import { toast } from "react-toastify";
-import useEmployeData from "../../../../hooks/useEmployeData";
 import { Helmet } from "react-helmet-async";
-import Spineer from "../../../../Shared/Spineer";
+import { toast } from "react-toastify";
+import { FiAlertCircle, FiArrowRight, FiUsers } from "react-icons/fi";
+import useSecureAxios from "../../../../hooks/useSecureAxios";
+import useEmployeData from "../../../../hooks/useEmployeData";
+import DashHeader from "../../../../component/ui/DashHeader";
+import DataTable from "../../../../component/ui/DataTable";
+import Modal from "../../../../component/ui/Modal";
+import Button from "../../../../component/ui/Button";
+import Badge from "../../../../component/ui/Badge";
+import Avatar from "../../../../component/ui/Avatar";
+import Switch from "../../../../component/ui/Switch";
+import EmptyState from "../../../../component/ui/EmptyState";
+import { Field, Input, Select } from "../../../../component/ui/Field";
+import { formatCurrency } from "../../../../component/ui/format";
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const Person = ({ emp }) => (
+    <div className="flex min-w-0 items-center gap-3">
+        <Avatar src={emp.image} name={emp.name} className="h-9 w-9 text-xs" />
+        <div className="min-w-0">
+            <p className="truncate font-medium text-ink-800 dark:text-white">{emp.name}</p>
+            <p className="truncate text-sm text-ink-400">{emp.email}</p>
+        </div>
+    </div>
+);
 
 const EmployeeList = () => {
-    const [modalOpen, setModalOpen] = useState(false); // Modal state
-    const [selectedEmployee, setSelectedEmployee] = useState(null); // Selected employee for payment
-    // const queryClient = useQueryClient();
-    // const { user, loading } = useAuth();
+    const [modalOpen, setModalOpen] = useState(false);
+    const [selectedEmployee, setSelectedEmployee] = useState(null); // Employee being paid
+    const [sending, setSending] = useState(false);
+    const [togglingId, setTogglingId] = useState(null);
     const secureAxios = useSecureAxios();
     const [employees, isLoading, isError, refetch] = useEmployeData()
-    // Fetch employee data
-    // const { data: employees = [], isLoading, isError, refetch } = useQuery({
-    //     queryKey: ["all-employee"],
-    //     enabled: user && !loading,
-    //     queryFn: async () => {
-    //         const res = await secureAxios.get("/employee-list");
-    //         return res.data.map((employee) => ({
-    //             ...employee,
-    //             isVerified: employee.isVerified || false,
-    //         }));
-    //     },
 
-    //     onError: (error) => {
-    //         console.error("Error fetching employees:", error.message);
-    //     },
-
-    // });
-// console.log(employees)
     // Toggle verification status
-    const toggleVerification = async ({ id, isVerified }) => {
-        await secureAxios.patch(`/users/employees/${id}`, { isVerified });
-        refetch()
+    const toggleVerification = async ({ id, isVerified, name }) => {
+        setTogglingId(id)
+        try {
+            await secureAxios.patch(`/users/employees/${id}`, { isVerified });
+            await refetch()
+            toast.success(isVerified ? `${name} is verified` : `${name} is no longer verified`)
+        } catch {
+            toast.error('The change wasn’t saved. Try again.')
+        } finally {
+            setTogglingId(null)
+        }
     }
 
-
-    // Handle salary payment
-    const handlePayment = async ({ id, month, year, salary, email,name }) => {
+    // Send a salary payment request (an admin pays it from Payroll)
+    const handlePayment = async ({ id, month, year, salary, email, name }) => {
+        setSending(true)
         try {
             const res = await secureAxios.post('/payrole', {
                 employeeId: id,
@@ -54,204 +63,167 @@ const EmployeeList = () => {
                 salary,
                 name
             });
-            // console.log(res.data)
             if (res.data.insertedId) {
                 refetch()
-                toast.success('payment Success')
+                toast.success(`Payment request sent for ${name}, ${month} ${year}`)
                 setModalOpen(false)
             }
         } catch (err) {
-            // console.log(err.response.data.message)
-            toast.error(`${err.response.data.message}`)
+            toast.error(err?.response?.data?.message || 'The request wasn’t sent. Try again.')
             setModalOpen(false);
+        } finally {
+            setSending(false)
         }
-
     }
 
+    const openPayment = (emp) => {
+        setSelectedEmployee(emp);
+        setModalOpen(true);
+    }
 
-    // Define table columns
+    const verifySwitch = (emp) => (
+        <div className="flex items-center gap-2.5">
+            <Switch
+                checked={!!emp.isVerified}
+                disabled={togglingId === emp._id}
+                label={`${emp.name} verified`}
+                onChange={(next) => toggleVerification({ id: emp._id, isVerified: next, name: emp.name })}
+            />
+            <span className={`text-sm font-medium ${emp.isVerified ? 'text-success-700 dark:text-emerald-300' : 'text-ink-400'}`}>
+                {emp.isVerified ? 'Verified' : 'Not verified'}
+            </span>
+        </div>
+    );
+
+    const payButton = (emp) => (
+        <Button
+            size="sm"
+            disabled={!emp.isVerified}
+            onClick={() => openPayment(emp)}
+            title={emp.isVerified ? undefined : 'Verify this employee first'}
+        >
+            Request payment
+        </Button>
+    );
+
+    const detailsLink = (emp) => (
+        <Link
+            to={`/dashboard/details/${emp.email}`}
+            className="group inline-flex items-center gap-1 text-sm font-semibold text-brand-700 dark:text-brand-300"
+        >
+            Details
+            <FiArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+        </Link>
+    );
+
     const columns = [
-        { accessorKey: "name", header: "Name" },
-        { accessorKey: "email", header: "Email" },
-        {
-            accessorKey: "isVerified",
-            header: "Verified",
-            cell: ({ row }) => (
-                <button
-                    onClick={() =>
-                        toggleVerification({
-                            id: row.original._id,
-                            isVerified: !row.original.isVerified,
-                        })
-                    }
-                    className={`${row.original.isVerified ? "text-green-500" : "text-red-500"
-                        }`}
-                >
-                    <span className="text-center block">
-                        {row.original.isVerified ? <RiVerifiedBadgeFill className="text-green-500 hover:text-white text-3xl text-center hover:bg-red-500 rounded-xl" /> : <RxCross2 className="text-white text-3xl text-center hover:bg-green-500 bg-red-500 rounded-xl" />}
-                    </span>
-                </button>
-            ),
-        },
-        { accessorKey: "bankAccountNo", header: "Bank Account" },
-        { accessorKey: "salary", header: "Salary" },
-        {
-            id: "pay",
-            header: "Pay",
-            cell: ({ row }) => (
-                <button
-                    disabled={!row.original.isVerified}
-                    onClick={() => {
-                        setSelectedEmployee(row.original);
-                        setModalOpen(true);
-                    }}
-                    className={`${row.original.isVerified
-                        ? "bg-blue-500 hover:bg-blue-600 text-white px-3 py-2 rounded"
-                        : "bg-gray-400 text-white px-3 py-2 rounded cursor-not-allowed"
-                        }`}
-                >
-                    Pay
-                </button>
-            ),
-        },
-        {
-            id: "details",
-            header: "Details",
-            cell: ({ row }) => (
-                <Link
-                    to={`/dashboard/details/${row.original.email}`}
-                    className="bg-gray-200 px-3 py-2 rounded hover:bg-gray-300"
-                >
-                    Details
-                </Link>
-            ),
-        },
+        { id: 'name', header: 'Employee', cell: emp => <Person emp={emp} /> },
+        { id: 'verified', header: 'Verified', cell: verifySwitch },
+        { id: 'bank', header: 'Bank account', cell: emp => <span className="num">{emp.bankAccountNo}</span> },
+        { id: 'salary', header: 'Salary', align: 'right', cell: emp => <span className="num font-semibold text-ink-800 dark:text-white">{formatCurrency(emp.salary)}</span> },
+        { id: 'pay', header: 'Pay', cell: payButton },
+        { id: 'details', header: <span className="sr-only">Details</span>, align: 'right', cell: detailsLink },
     ];
 
-    // Create table instance
-    const table = useReactTable({
-        data: employees || [],
-        columns,
-        getCoreRowModel: getCoreRowModel(),
-    });
-
-    if (isLoading) {
-        return <Spineer></Spineer>
-    }
-
-    if (isError) {
-        return (
-            <div className="text-center text-red-500">
-                Failed to load employee data. Please try again later.
-            </div>
-        );
-    }
+    const unverified = employees.filter(e => !e.isVerified).length;
+    const now = new Date();
 
     return (
-        <div className="container mx-auto overflow-x-scroll p-4">
-             <Helmet>
+        <div className="space-y-8">
+            <Helmet>
                 <title>Employee Management || Employee List</title>
             </Helmet>
-            <h1 className="text-2xl font-bold mb-4 text-center">Employee List</h1>
-            <table className="table-auto w-full border-collapse border border-gray-300">
-                <thead>
-                    {table.getHeaderGroups().map((headerGroup) => (
-                        <tr key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                                <th key={header.id} className="border border-gray-300 p-2">
-                                    {header.isPlaceholder ? null : header.column.columnDef.header}
-                                </th>
-                            ))}
-                        </tr>
-                    ))}
-                </thead>
-                <tbody>
-                    {table.getRowModel().rows.map((row) => (
-                        <tr key={row.id} className="hover:bg-gray-100">
-                            {row.getVisibleCells().map((cell) => (
-                                <td key={cell.id} className="border border-gray-300 p-2">
-                                    {cell.column.columnDef.cell
-                                        ? cell.column.columnDef.cell(cell.getContext())
-                                        : cell.getValue()}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
 
-            {/* Payment Modal */}
-            {modalOpen && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white mx-3 p-6 w-full md:max-w-md md:mx-auto rounded shadow-lg">
-                        <h2 className="text-xl font-bold">Pay Employee</h2>
-                        <p className="my-3 text-xl">
-                            Salary: <strong>{selectedEmployee.salary}</strong>
-                        </p>
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                const month = e.target.month.value;
-                                const year = e.target.year.value;
-                                handlePayment({
-                                    id: selectedEmployee._id,
-                                    month,
-                                    email: selectedEmployee.email,
-                                    year,
-                                    salary: selectedEmployee.salary,
-                                    name: selectedEmployee.name
-                                });
-                            }}
-                        >
-                            <label className="block text-sm font-medium text-gray-700">Month</label>
-                            <select
-                                name="month"
-                                required
-                                defaultValue='Select a month'
-                                className="mt-1 p-2 border block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-200 sm:text-sm"
-                            >
-                                <option disabled value="">Select a month</option>
-                                <option value="January">January</option>
-                                <option value="February">February</option>
-                                <option value="March">March</option>
-                                <option value="April">April</option>
-                                <option value="May">May</option>
-                                <option value="June">June</option>
-                                <option value="July">July</option>
-                                <option value="August">August</option>
-                                <option value="September">September</option>
-                                <option value="October">October</option>
-                                <option value="November">November</option>
-                                <option value="December">December</option>
-                            </select>
-
-
-                            <label className="block mt-4">
-                                Year:
-                                <input
-                                    type="number"
-                                    name="year"
-                                    required
-                                    min="2000"
-                                    className="border rounded w-full p-2 mt-1"
-                                />
-                            </label>
-                            <button
-                                type="submit"
-                                className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded mt-4"
-                            >
-                                Confirm Payment
-                            </button>
-                        </form>
-                        <button
-                            onClick={() => setModalOpen(false)}
-                            className="bg-gray-300 hover:bg-gray-400 px-4 py-2 rounded mt-4"
-                        >
-                            Close
-                        </button>
+            <DashHeader
+                title="Employee list"
+                description="Verify employees, then request their monthly salary. Admins pay requests from Payroll."
+                actions={!isLoading && !isError && (
+                    <div className="flex gap-2">
+                        <Badge tone="neutral">{employees.length} employees</Badge>
+                        {unverified > 0 && <Badge tone="danger">{unverified} not verified</Badge>}
                     </div>
-                </div>
+                )}
+            />
+
+            {isError ? (
+                <EmptyState
+                    icon={FiAlertCircle}
+                    tone="danger"
+                    title="Employees couldn’t be loaded"
+                    description="The server didn’t respond. Refresh the page to try again."
+                />
+            ) : (
+                <DataTable
+                    caption="Employees"
+                    columns={columns}
+                    data={employees}
+                    getRowId={emp => emp._id}
+                    loading={isLoading}
+                    empty={<EmptyState icon={FiUsers} title="No employees yet" description="Employees appear here after they create an account." />}
+                    mobileCard={emp => (
+                        <div className="space-y-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <Person emp={emp} />
+                                <p className="num shrink-0 font-semibold text-ink-800 dark:text-white">{formatCurrency(emp.salary)}</p>
+                            </div>
+                            <div className="flex items-center justify-between gap-3">
+                                {verifySwitch(emp)}
+                                {detailsLink(emp)}
+                            </div>
+                            <div>{payButton(emp)}</div>
+                        </div>
+                    )}
+                />
             )}
+
+            {/* Payment request */}
+            <Modal
+                open={modalOpen}
+                onClose={() => !sending && setModalOpen(false)}
+                title="Request payment"
+                description={selectedEmployee ? `Send ${selectedEmployee.name}’s salary to an admin for payment.` : undefined}
+                footer={
+                    <>
+                        <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={sending}>Cancel</Button>
+                        <Button type="submit" form="payment-request" loading={sending}>Send request</Button>
+                    </>
+                }
+            >
+                {selectedEmployee && (
+                    <form
+                        id="payment-request"
+                        className="space-y-4"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const month = e.target.month.value;
+                            const year = e.target.year.value;
+                            handlePayment({
+                                id: selectedEmployee._id,
+                                month,
+                                email: selectedEmployee.email,
+                                year,
+                                salary: selectedEmployee.salary,
+                                name: selectedEmployee.name
+                            });
+                        }}
+                    >
+                        <div className="flex items-center justify-between rounded-xl bg-ink-50 px-4 py-3 dark:bg-ink-800">
+                            <span className="text-sm text-ink-500 dark:text-ink-300">Monthly salary</span>
+                            <span className="num font-display text-xl font-bold text-ink-800 dark:text-white">{formatCurrency(selectedEmployee.salary)}</span>
+                        </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Field id="month" label="Month">
+                                <Select id="month" name="month" required defaultValue={MONTHS[now.getMonth()]}>
+                                    {MONTHS.map(m => <option key={m} value={m}>{m}</option>)}
+                                </Select>
+                            </Field>
+                            <Field id="year" label="Year">
+                                <Input id="year" type="number" name="year" required min="2000" defaultValue={now.getFullYear()} />
+                            </Field>
+                        </div>
+                    </form>
+                )}
+            </Modal>
         </div>
     );
 };

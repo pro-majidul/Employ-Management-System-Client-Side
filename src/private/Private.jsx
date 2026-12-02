@@ -16,6 +16,7 @@ const Private = ({ children }) => {
     }
     if (user) {
         return children;
+
     }
 
     return <Navigate to='/signin' state={{ from: location.pathname }} replace></Navigate>
